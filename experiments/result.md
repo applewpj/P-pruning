@@ -252,3 +252,41 @@ PhoBERT-base-v2, seed 2024, learning rate 2e-5, batch train/eval 16/8, 4 epoch, 
 | Random | 0.6 | 44.00 | 75.19 | 25.87 | 60.68 |
 | +MC | 0.6 | 46.40 | 75.95 | 26.99 | 61.45 |
 | +CS | 0.6 | 45.20 | 77.66 | 26.07 | 62.91 |
+
+## UIT-VSFC Sentiment — Table 2 (PhoBERT-base-v2)
+
+| Cấu hình | FLOPs mục tiêu | Accuracy Dev (%) | Macro-F1 Dev (%) | Accuracy Test (%) | Macro-F1 Test (%) |
+|---|---:|---:|---:|---:|---:|
+| Baseline | 1.0 | 95.45 | 87.30 | 94.09 | 83.96 |
+| Random | 0.6 | 94.69 | 84.04 | 93.52 | 81.26 |
+| +MC | 0.6 | 93.49 | 80.75 | 91.69 | 76.61 |
+| +CS | 0.6 | 94.19 | 84.40 | 93.30 | 81.51 |
+
+## UIT-VSFC Sentiment - Figure 4 (PhoBERT-base-v2, T4)
+
+### Hình phải: Thời gian fine-tune
+
+| Phương pháp | FLOPs mục tiêu | Fine-tune (giây) | Speedup | Accuracy Dev (%) | Macro-F1 Dev (%) | Accuracy Test (%) | Macro-F1 Test (%) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Baseline | 1.0 | 389.87 | 1.000x | 95.45 | 87.30 | 94.09 | 83.96 |
+| Ours | 0.9 | 411.74 | 0.947x | 95.07 | 85.72 | 94.41 | 84.19 |
+| Ours | 0.8 | 403.27 | 0.967x | 94.63 | 85.06 | 93.52 | 81.25 |
+| Ours | 0.7 | 353.92 | 1.102x | 94.88 | 84.62 | 93.11 | 79.39 |
+| Ours | 0.6 | 328.95 | 1.185x | 94.19 | 84.40 | 93.30 | 81.51 |
+| Ours | 0.5 | 291.25 | 1.339x | 94.25 | 84.75 | 93.21 | 79.86 |
+| Ours | 0.4 | 268.05 | 1.454x | 93.87 | 82.44 | 93.18 | 79.97 |
+| Ours | 0.3 | 232.65 | 1.676x | 94.44 | 84.16 | 92.67 | 79.32 |
+| Ours | 0.2 | 195.32 | 1.996x | 94.00 | 82.17 | 91.98 | 77.39 |
+
+### Hình trái: Thời gian pruning
+
+| Phương pháp | FLOPs mục tiêu | Pruning (giây) | Accuracy Dev (%) | Macro-F1 Dev (%) | Accuracy Test (%) | Macro-F1 Test (%) |
+|---|---:|---:|---:|---:|---:|---:|
+| Ours | 0.6 | 129.93 | 94.19 | 84.40 | 93.30 | 81.51 |
+| Mask Tuning | 0.6 | 22.49 | 94.31 | 81.46 | 93.46 | 79.12 |
+| KCM | 0.6 | 12.03 | 90.97 | 70.53 | 89.86 | 69.48 |
+| Ours | 0.2 | 131.72 | 94.00 | 82.17 | 91.98 | 77.39 |
+| Mask Tuning | 0.2 | 7.28 | 50.85 | 22.47 | 50.22 | 22.29 |
+| KCM head extension | 0.2 | 11.30 | 51.17 | 22.99 | 50.57 | 22.90 |
+
+Ours 0.6 lấy từ dòng `DONE FIGURE4 LEFT` và Ours 0.2 lấy từ dòng `DONE FIGURE4 RIGHT`. Hai dòng đều có đủ thời gian pruning, fine-tune và điểm dev/test. KCM tại 0.2 là bản mở rộng có cắt attention head ngẫu nhiên.
