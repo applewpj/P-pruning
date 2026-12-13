@@ -91,21 +91,55 @@ Biểu đồ dùng các mức FLOPs mục tiêu trên trục ngang. Hệ số t�
 
 ## Thực nghiệm limitations
 
-Thiết lập mở rộng limitation 2 cho encoder tiếng Việt dùng PhoBERT-large và ViBidLQA extractive QA. [Mã nguồn và hướng dẫn chạy](experiments/limitations/phobert_vibidlqa/README.md)
+Các lượt Dual-CP dùng seed `2024`, mục tiêu giữ 60% FLOPs của attention và FFN, và `λ = 5` ở các lượt cố định λ. [Limitations trong bài báo, §6](https://aclanthology.org/2024.lrec-main.1162.pdf#page=9) · [Chỉ mục báo cáo và dữ liệu gốc](experiments/README.md)
 
-Hai thực nghiệm mở rộng dùng **GPT-2 và UVW-2026**, với Dual-CP ở mục tiêu giữ 60% FLOPs, `λ = 5` và fine-tune 10 epoch với seed `2024`. Fine-tuning và đánh giá dùng block 512 token. FLOPs được tính cho attention và FFN tại cùng độ dài tham chiếu 512 token. [Limitations trong bài báo, §6](https://aclanthology.org/2024.lrec-main.1162.pdf#page=9) · [Mã nguồn và hướng dẫn chạy](experiments/figure3/gpt2_lm/README.md)
+### Limitation 1 — Chi phí pruning khi tăng kích thước mô hình
+
+PhoBERT-base và PhoBERT-large dùng cùng 200 token đích calibration trong cửa sổ 256 token trên ViBidLQA. Mỗi phiên chạy trên một Tesla T4, FP32 và bốn luồng CPU. Thời gian là trung vị của ba lượt đo từ thu activation đến khi tạo mask. Bộ nhớ là mức đỉnh ghi nhận. [Cấu hình và JSON từng lượt](experiments/limitations/phobert_vibidlqa_profile/README.md)
+
+| Chỉ số | PhoBERT-base | PhoBERT-large |
+|---|---:|---:|
+| Thu activation (giây) | 3,09 | 9,22 |
+| Tính cosine và ghép chiều attention head (giây) | 20,75 | 81,17 |
+| Phân cụm attention head (ms) | 4,90 | 10,59 |
+| Tính cosine neuron FFN (giây) | 0,68 | 2,39 |
+| Phân cụm neuron FFN (giây) | 5,48 | 21,52 |
+| Tìm ngưỡng và tạo mask (giây) | 5,74 | 12,42 |
+| **Tổng thời gian pruning (giây)** | **35,84** | **126,83** |
+| FLOPs giữ lại | 59,40% | 59,83% |
+| VRAM đỉnh cấp phát / dự trữ (MiB) | 636,41 / 708 | 1.566,42 / 1.616 |
+| RAM tiến trình đỉnh (MiB) | 2.544,58 | 3.365,50 |
+
+PhoBERT-large mất **3,54 lần** thời gian tạo mask. Tính cosine FFN tăng **3,52 lần**, gần với mức tăng **3,56 lần** của số cặp neuron FFN trên toàn bộ các layer. Tính cosine và ghép chiều attention head đóng góp khoảng **60,41 giây** trong mức tăng **90,99 giây** của tổng thời gian. [PhoBERT-base v1](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-base-vibidlqa-profiling/output?scriptVersionId=378591502) · [PhoBERT-large v4](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-large-vibidlqa-profiling/output?scriptVersionId=378593797)
 
 ### Limitation 2 — Độ dài context calibration
 
+#### GPT-2 trên UVW-2026
+
+Các lượt GPT-2 dưới đây fine-tune 10 epoch, learning rate `1e-4`, batch hiệu dụng 32. Fine-tuning, đánh giá và tính FLOPs dùng độ dài tham chiếu 512 token. [Mã nguồn và cấu hình GPT-2](experiments/figure3/gpt2_lm/README.md)
+
 Ba cấu hình dùng cùng 200 token đích từ tập train. Với mỗi token đích, cửa sổ 128, 512 và 1.024 token cùng kết thúc tại token đó trong một bài viết. Các token chung giữ nguyên `position_ids`. Cột cosine là trung bình của median cosine similarity từng layer. [Kết quả Kaggle v1](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-context-ablation/output?scriptVersionId=377978874)
 
-| Context calibration (token) | FLOPs giữ lại | Cosine attention / FFN | Dev PPL trước fine-tune | Test PPL sau fine-tune |
-| :-- | --: | --: | --: | --: |
-| 128 | 59,982% | 0,642 / 0,604 | 232,57 | 5,7860 |
-| 512 | 59,940% | 0,607 / 0,535 | 315,86 | 5,8075 |
-| 1.024 | 59,919% | 0,492 / 0,490 | 546,47 | 5,8174 |
+| Context calibration (token) | FLOPs giữ lại | Cosine attention / FFN | Dev PPL trước fine-tune | Dev PPL sau fine-tune | Test PPL sau fine-tune |
+| :-- | --: | --: | --: | --: | --: |
+| 128 | 59,982% | 0,642 / 0,604 | 232,57 | 5,3437 | 5,7860 |
+| 512 | 59,940% | 0,607 / 0,535 | 315,86 | 5,3765 | 5,8075 |
+| 1.024 | 59,919% | 0,492 / 0,490 | 546,47 | 5,3875 | 5,8174 |
 
 Context dài hơn đi kèm cosine thấp hơn và Dev PPL cao hơn ngay sau pruning. Giữa 128 và 1.024 token, chênh lệch Test PPL sau fine-tune là **0,0314 (0,54%)**. Thực nghiệm dùng một seed và cố định số token đích ở 200, nên tác động của việc tăng số mẫu calibration ở context dài vẫn chưa được đo.
+
+#### PhoBERT-large trên ViBidLQA
+
+Các cửa sổ calibration 128 và 256 token dùng cùng vị trí token đích. Mẫu 200 là 200 vị trí đầu của mẫu 400. Cả bốn cấu hình dùng cửa sổ 256 token khi fine-tune và đánh giá, với learning rate `2e-5`, batch hiệu dụng 32 và 3 epoch. Cosine là trung bình của median từng layer. [Báo cáo, cosine từng layer và Jaccard của mask](experiments/limitations/phobert_vibidlqa/RESULTS.md)
+
+| Context calibration (token) | Token đích | FLOPs giữ lại | Cosine attention / FFN | Dev EM / F1 | Test EM / F1 |
+|---:|---:|---:|---:|---:|---:|
+| 128 | 200 | 59,863% | 0,3959 / 0,1867 | 37,66 / 71,43 | 28,90 / 60,94 |
+| 128 | 400 | 59,905% | 0,3742 / 0,1747 | 41,62 / 73,88 | 28,90 / 61,02 |
+| 256 | 200 | 59,830% | 0,4055 / 0,1901 | 42,16 / 74,56 | **31,20** / 62,65 |
+| 256 | 400 | 59,824% | 0,3840 / 0,1781 | **43,42 / 75,90** | 30,40 / **64,01** |
+
+Trên ViBidLQA, tăng đầu vào từ 128 lên 256 token làm cosine và Test F1 tăng ở cả hai mức số mẫu. Tăng số token đích từ 200 lên 400 cải thiện Test F1 **0,08 điểm** ở đầu vào 128 token và **1,36 điểm** ở đầu vào 256 token. Các số liệu này mô tả phạm vi 128–256 token với một seed.
 
 ### Limitation 3 — Cách lấy mẫu calibration
 
@@ -130,7 +164,7 @@ python experiments/figure3/gpt2_lm/report_uvw_limitations.py \
 
 #### PhoBERT-base trên ViBidLQA
 
-So sánh lấy mẫu ngẫu nhiên và phân tầng nhẹ ở mức 200 và 400 token calibration. Mỗi context train đóng góp một token đích. Phân tầng theo số cửa sổ cần để đọc hết đoạn văn, gồm một, hai hoặc ít nhất ba cửa sổ. Tất cả điểm EM/F1 được đo sau fine-tune với cùng split và seed `2024`. Các điểm in đậm là điểm cao nhất trong từng cột. [Báo cáo và kết quả theo nhóm](experiments/limitations/phobert_vibidlqa_sampling/RESULTS.md)
+So sánh lấy mẫu ngẫu nhiên và phân tầng nhẹ ở mức 200 và 400 token calibration. Mỗi context train đóng góp một token đích. Phân tầng theo số cửa sổ cần để đọc hết đoạn văn, gồm một, hai hoặc ít nhất ba cửa sổ. Hai nhánh pruning chạy trên hai GPU T4 riêng. Tất cả điểm EM/F1 được đo sau fine-tune với cùng split, cửa sổ 256 token, learning rate `2e-5`, batch hiệu dụng 32 và 3 epoch. Các điểm in đậm là điểm cao nhất trong từng cột. [Báo cáo và kết quả theo nhóm](experiments/limitations/phobert_vibidlqa_sampling/RESULTS.md)
 
 | Cấu hình | Token calibration | FLOPs giữ lại | Dev EM / F1 | Test EM / F1 |
 |---|---:|---:|---:|---:|
@@ -141,6 +175,18 @@ So sánh lấy mẫu ngẫu nhiên và phân tầng nhẹ ở mức 200 và 400 
 | Phân tầng nhẹ | 400 | 59,69% | 20,18 / 51,67 | 6,10 / 31,21 |
 
 Phân tầng nhẹ tăng Test F1 **19,54 điểm** ở mức 200 token và **7,00 điểm** ở mức 400 token so với lấy mẫu ngẫu nhiên. Trong các cấu hình pruning, phân tầng nhẹ với 200 token có Test F1 cao nhất (**47,71**), thấp hơn dense **18,57 điểm**. [Kaggle cho các cấu hình lấy mẫu](https://www.kaggle.com/code/lctrnnguynkhi/p-pruning-phobert-base-vibidlqa-sampling/output?scriptVersionId=378557738) · [Kaggle cho đối chứng dense](https://www.kaggle.com/code/lctrnnguynkhi/p-pruning-phobert-base-vibidlqa-dense/output?scriptVersionId=378574524)
+
+Cấu hình chia đều đã kiểm tra hạn ngạch trên CPU. Điểm EM/F1 hiện có cho hai chiến lược đã fine-tune và đối chứng dense. [Hạn ngạch theo nhóm](experiments/limitations/phobert_vibidlqa_sampling/README.md)
+
+### Ablation λ — Phân bổ FLOPs trên GPT-2 và UVW-2026
+
+Ba lượt dùng cùng thiết lập fine-tuning GPT-2 ở trên và mục tiêu giữ 60% FLOPs. PPL trong bảng đo sau fine-tune. [JSON kết quả](experiments/figure3/uvw/results/lambda_v2/results.json) · [Kaggle v2](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-lambda-ablation/output?scriptVersionId=378119653)
+
+| λ | FLOPs giữ lại | Dev PPL | Test PPL |
+|---:|---:|---:|---:|
+| 3 | 59,896% | **5,2712** | **5,6953** |
+| 5 | 59,974% | 5,3050 | 5,7263 |
+| 7 | 59,636% | 5,3085 | 5,7341 |
 
 ## Chạy pruning và fine-tuning thủ công
 
