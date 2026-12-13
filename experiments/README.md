@@ -12,3 +12,15 @@
 | Limitation 1 trên PhoBERT-base/large và ViBidLQA | [Runner và hướng dẫn](limitations/phobert_vibidlqa_profile/README.md) | [Số liệu từng lượt](limitations/phobert_vibidlqa_profile/results/) |
 | Limitation 2 trên PhoBERT-large/ViBidLQA | [Runner và hướng dẫn](limitations/phobert_vibidlqa/README.md) | [EM/F1 và kết quả phân cụm](limitations/phobert_vibidlqa/RESULTS.md) |
 | Limitation 3 trên PhoBERT-base/ViBidLQA và dense | [Các chiến lược lấy mẫu và launcher 2 GPU](limitations/phobert_vibidlqa_sampling/README.md) | [EM/F1, manifest và runtime](limitations/phobert_vibidlqa_sampling/RESULTS.md) |
+
+## Imported experiments
+
+The experiment folders are organized by figure. The original aggregate scores
+are in result.md. ViBidLQA Figure 4 is prepared code, with no measured results
+in that file. The shared/P-pruning-main snapshot preserves the modified
+implementations used by the imported experiment wrappers.
+
+For VlogQA, set VLOGQA_DATA_DIR to the directory containing train.json,
+dev.json and test.json. For post-pruning and context evaluation, set
+VLOGQA_CHECKPOINT_DIR to the PhoBERT baseline checkpoint directory. The
+context evaluation packager expects phobert-pruned-checkpoints next to it.

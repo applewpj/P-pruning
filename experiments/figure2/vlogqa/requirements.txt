@@ -1,0 +1,7 @@
+transformers==4.57.3
+tokenizers==0.22.1
+datasets==4.4.1
+accelerate==1.11.0
+scipy
+matplotlib
+pyvi==0.1.1

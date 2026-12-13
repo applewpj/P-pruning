@@ -1,0 +1,8 @@
+
+__pycache__/
+/jobs/
+**/jobs/
+**/job/
+**/upload/
+**/data_upload/
+**/context_eval_upload/

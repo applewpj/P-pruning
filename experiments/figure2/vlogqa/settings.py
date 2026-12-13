@@ -1,0 +1,7 @@
+MODEL = 'vinai/phobert-base-v2'
+FAMILY = 'phobert'
+MAX_LENGTH = 256
+STRIDE = 64
+MAX_QUESTION_TOKENS = 64
+MAX_ANSWER_TOKENS = 100
+N_BEST = 20
